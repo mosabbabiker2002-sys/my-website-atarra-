@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>عطارة مصعب</title>
+
+<style>
+
+:root{
+--brown:#4e342e;
+--brown-light:#d7ccc8;
+}
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+}
+
+body{
+font-family:'Segoe UI',sans-serif;
+background:#fafafa;
+padding-top:160px;
+}
+
+header{
+position:fixed;
+top:0;
+width:100%;
+background:linear-gradient(135deg,#5d4037,#3e2723);
+color:white;
+text-align:center;
+padding:18px;
+z-index:1000;
+}
+
+nav{
+position:fixed;
+top:75px;
+width:100%;
+background:white;
+display:flex;
+gap:10px;
+overflow-x:auto;
+padding:10px;
+z-index:999;
+}
+
+nav button{
+flex-shrink:0;
+background:var(--brown);
+color:white;
+border:none;
+padding:10px 16px;
+border-radius:25px;
+}
+
+.container{
+display:grid;
+grid-template-columns:repeat(2,1fr);
+gap:10px;
+padding:10px;
+}
+
+.product-card{
+background:var(--brown-light);
+border-radius:15px;
+padding:15px;
+min-height:200px;
+text-align:center;
+}
+
+.price{
+font-size:12px;
+color:#000;
+margin:6px 0;
+}
+
+select,input{
+width:100%;
+padding:8px;
+margin-top:5px;
+border-radius:10px;
+border:1px solid #ccc;
+}
+
+.add-btn{
+width:100%;
+margin-top:8px;
+padding:10px;
+background:#0f9d58;
+color:white;
+border:none;
+border-radius:14px;
+}
+
+.cart-float{
+position:fixed;
+bottom:20px;
+left:20px;
+background:#0f9d58;
+color:white;
+padding:14px 18px;
+border-radius:40px;
+z-index:2000;
+cursor:pointer;
+}
+
+.modal{
+display:none;
+position:fixed;
+top:5%;
+right:5%;
+width:92%;
+max-width:450px;
+height:85%;
+background:#3a241f;
+color:white;
+border-radius:20px;
+padding:15px;
+overflow-y:auto;
+z-index:3000;
+}
+
+.cart-item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+padding:10px;
+margin:8px 0;
+background:rgba(255,255,255,.1);
+border-radius:15px;
+}
+
+.cart-item button{
+background:#e53935;
+color:white;
+border:none;
+padding:5px 10px;
+border-radius:8px;
+cursor:pointer;
+}
+
+.total{
+margin-top:10px;
+padding:10px;
+background:rgba(255,255,255,.1);
+border-radius:12px;
+}
+
+.btn-confirm{
+width:100%;
+margin-top:10px;
+padding:12px;
+background:#25D366;
+color:white;
+border:none;
+border-radius:12px;
+font-weight:bold;
+}
+
+.btn-gray{
+width:100%;
+margin-top:8px;
+padding:10px;
+border:none;
+border-radius:12px;
+background:#777;
+color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🌿 عطارة مصعب</h2>
+</header>
+
+<nav>
+<button onclick="showCat('مطحونة')">البهارات المطحونة</button>
+<button onclick="showCat('صحيحة')">البهارات الصحيحة</button>
+<button onclick="showCat('مشروبات')">مشروبات العطارة</button>
+<button onclick="showCat('بخور')">البخور</button>
+</nav>
+
+<div id="prod-grid" class="container"></div>
+
+<div class="cart-float" onclick="toggleModal()">
+🛒 السلة (<span id="count">0</span>)
+</div>
+
+<div id="modal" class="modal">
+
+<h3>السلة</h3>
+
+<div id="cart-list"></div>
+
+<div class="total" id="total">الإجمالي: 0 جنيه</div>
+
+<input id="name" placeholder="الاسم">
+<input id="phone" placeholder="الهاتف">
+<input id="whatsapp" placeholder="واتساب">
+<input id="address" placeholder="عنوان التوصيل بالكامل">
+
+<button class="btn-confirm" onclick="confirmOrder()">
+✅ تأكيد الطلب عبر واتساب
+</button>
+
+<button class="btn-gray" onclick="toggleModal()">
+إغلاق
+</button>
+
+</div>
+
+<script>
+
+let cart = [];
+const WHATSAPP_NUMBER = "201282375506";const products = [
+{n:"فلفل أسود", c:"مطحونة", price:900},
+{n:"كمون بلدي", c:"مطحونة", price:350},
+{n:"كركم هندي", c:"مطحونة", price:300},
+{n:"بابريكا مدخنة", c:"مطحونة", price:400},
+{n:"زنجبيل هندي", c:"مطحونة", price:450},
+{n:"ثوم بودرة", c:"مطحونة", price:280},
+{n:"بصل بودرة", c:"مطحونة", price:260},
+{n:"بهارات مشكلة", c:"مطحونة", price:500},
+{n:"قرفة مطحونة", c:"مطحونة", price:600},
+{n:"سماق", c:"مطحونة", price:350},
+{n:"شطة حمراء", c:"مطحونة", price:300},
+{n:"مغات محوج", c:"مطحونة", price:550},
+{n:"حبهان مطحون", c:"مطحونة", price:1800},
+{n:"خولنجان مطحون", c:"مطحونة", price:700},
+{n:"زعتر حلبي", c:"مطحونة", price:450},
+{n:"كزبرة مطحونة", c:"مطحونة", price:320},
+{n:"بهارات حواوشي", c:"مطحونة", price:500},
+{n:"بهارات مشويات", c:"مطحونة", price:520},
+{n:"بهارات كبسة", c:"مطحونة", price:520},
+{n:"قرنفل مطحون", c:"مطحونة", price:1500},
+
+{n:"فلفل أسود حب", c:"صحيحة", price:850},
+{n:"كمون حب", c:"صحيحة", price:300},
+{n:"كزبرة حب", c:"صحيحة", price:280},
+{n:"حبهان أخضر", c:"صحيحة", price:1700},
+{n:"قرنفل صحيح", c:"صحيحة", price:1400},
+{n:"قرفة عيدان", c:"صحيحة", price:600},
+{n:"يانسون", c:"صحيحة", price:250},
+{n:"شمر", c:"صحيحة", price:260},
+{n:"حبة البركة", c:"صحيحة", price:220},
+{n:"مستكة", c:"صحيحة", price:1200},
+{n:"محلب", c:"صحيحة", price:1000},
+{n:"خردل", c:"صحيحة", price:200},
+{n:"سمسم أبيض", c:"صحيحة", price:180},
+{n:"سمسم محمص", c:"صحيحة", price:200},
+{n:"جوزة الطيب", c:"صحيحة", price:900},
+{n:"ورق لورا", c:"صحيحة", price:120},
+{n:"نجمة اليانسون", c:"صحيحة", price:800},
+{n:"هيل أسود", c:"صحيحة", price:2000},
+{n:"فلفل أبيض", c:"صحيحة", price:950},
+{n:"كراوية", c:"صحيحة", price:280},
+
+{n:"كركديه", c:"مشروبات", price:220},
+{n:"ينسون", c:"مشروبات", price:250},
+{n:"نعناع", c:"مشروبات", price:180},
+{n:"بابونج", c:"مشروبات", price:300},
+{n:"قرفة", c:"مشروبات", price:600},
+{n:"زنجبيل", c:"مشروبات", price:450},
+{n:"حلبة", c:"مشروبات", price:150},
+{n:"سحلب", c:"مشروبات", price:350},
+{n:"مغات", c:"مشروبات", price:500},
+{n:"تمر هندي", c:"مشروبات", price:280},
+{n:"عرقسوس", c:"مشروبات", price:220},
+{n:"تيليو", c:"مشروبات", price:260},
+{n:"مرمرية", c:"مشروبات", price:300},
+{n:"شاي أخضر", c:"مشروبات", price:400},
+{n:"شاي أحمر", c:"مشروبات", price:350},
+{n:"قشر القهوة", c:"مشروبات", price:200},
+{n:"زهورات", c:"مشروبات", price:280},
+{n:"حبة حلاوة", c:"مشروبات", price:260},
+{n:"قهوة عربية", c:"مشروبات", price:700},
+{n:"قهوة تركية", c:"مشروبات", price:650},
+
+{n:"بخور جاوي أبيض", c:"بخور", price:300},
+{n:"بخور جاوي أسود", c:"بخور", price:350},
+{n:"لبان ذكر", c:"بخور", price:450},
+{n:"لبان حوجري", c:"بخور", price:600},
+{n:"صندل", c:"بخور", price:900},
+{n:"عود هندي", c:"بخور", price:2000},
+{n:"عود كمبودي", c:"بخور", price:2500},
+{n:"بخور ملكي", c:"بخور", price:500},
+{n:"بخور الحرمين", c:"بخور", price:550},
+{n:"بخور المدينة", c:"بخور", price:500},
+{n:"بخور المسك", c:"بخور", price:800},
+{n:"بخور العنبر", c:"بخور", price:900},
+{n:"بخور الورد", c:"بخور", price:400},
+{n:"بخور الياسمين", c:"بخور", price:420},
+{n:"بخور اللافندر", c:"بخور", price:450},
+{n:"بخور الخزامى", c:"بخور", price:430},
+{n:"بخور العود الملكي", c:"بخور", price:3000},
+{n:"بخور الخليج", c:"بخور", price:700},
+{n:"بخور الأصالة", c:"بخور", price:650},
+{n:"بخور الفخامة", c:"بخور", price:1000}
+];function showCat(cat) {
+    const grid = document.getElementById('prod-grid');
+    grid.innerHTML = "";
+
+    products
+        .filter(p => p.c === cat)
+        .forEach((p, index) => {
+            grid.innerHTML += `
+                <div class="product-card">
+                    <p>${p.n}</p>
+                    <div class="price">سعر الكيلو: ${p.price} جنيه</div>
+
+                    <select id="sel-${cat}-${index}">
+                        <option value="كيلو">كيلو</option>
+                        <option value="نصف كيلو">نصف كيلو</option>
+                        <option value="ربع كيلو">ربع كيلو</option>
+                        <option value="ثمن كيلو">ثمن كيلو</option>
+                    </select>
+
+                    <input type="number" id="custom-${cat}-${index}" placeholder="سعر مخصص (اختياري)">
+
+                    <button class="add-btn"
+                        onclick="addToCart('${p.n}', ${p.price}, 'sel-${cat}-${index}', 'custom-${cat}-${index}')">
+                        ➕ إضافة للسلة
+                    </button>
+                </div>
+            `;
+        });
+}
+
+// حساب السعر حسب الوزن
+function calcPrice(price, weight) {
+    if (weight === "ربع كيلو") return price / 4;
+    if (weight === "نصف كيلو") return price / 2;
+    if (weight === "ثمن كيلو") return price / 8;
+    return price;
+}
+
+// إضافة للسلة
+function addToCart(name, price, selectId, customId) {
+    const weight = document.getElementById(selectId).value;
+    const custom = document.getElementById(customId).value;
+
+    let finalPrice = calcPrice(price, weight);
+
+    if (custom && custom > 0) {
+        finalPrice = parseFloat(custom);
+    }
+
+    cart.push({
+        name,
+        weight,
+        price: finalPrice,
+        custom: custom && custom > 0
+    });
+
+    document.getElementById('count').innerText = cart.length;
+    renderCart();
+}
+
+// عرض السلة
+function renderCart() {
+    const list = document.getElementById('cart-list');
+    list.innerHTML = "";
+
+    let total = 0;
+
+    cart.forEach((item, index) => {
+        total += item.price;
+
+        let weightText = item.custom
+            ? item.price.toFixed(0) + " جنيه"
+            : item.weight;
+
+        list.innerHTML += `
+            <div class="cart-item">
+                <span>${item.name} (${weightText}) - ${item.price.toFixed(0)} جنيه</span>
+                <button onclick="removeFromCart(${index})">حذف</button>
+            </div>
+        `;
+    });
+
+    document.getElementById('total').innerHTML =
+        "الإجمالي: " + total.toFixed(0) + " جنيه<br>عدد المنتجات: " + cart.length;
+}
+
+// حذف عنصر
+function removeFromCart(index) {
+    cart.splice(index, 1);
+    document.getElementById('count').innerText = cart.length;
+    renderCart();
+}
+
+// فتح/إغلاق السلة
+function toggleModal() {
+    const modal = document.getElementById('modal');
+    modal.style.display = (modal.style.display === 'block') ? 'none' : 'block';
+}
+
+// إرسال الطلب عبر واتساب
+function confirmOrder() {
+
+    const name = document.getElementById('name').value;
+    const phone = document.getElementById('phone').value;
+    const whatsapp = document.getElementById('whatsapp').value;
+    const address = document.getElementById('address').value;
+
+    if (cart.length === 0) {
+        alert("السلة فارغة");
+        return;
+    }
+
+    if (!name || !phone || !address) {
+        alert("يرجى إدخال الاسم والهاتف والعنوان");
+        return;
+    }
+
+    let total = 0;
+
+    let message = "🛒 *طلب جديد من عطارة مصعب*%0A%0A";
+
+    message += "👤 الاسم: " + name + "%0A";
+    message += "📞 الهاتف: " + phone + "%0A";
+
+    if (whatsapp) {
+        message += "📱 واتساب: " + whatsapp + "%0A";
+    }
+
+    message += "📍 العنوان: " + address + "%0A%0A";
+    message += "📦 المنتجات:%0A";
+
+    cart.forEach((item, index) => {
+        total += item.price;
+
+        let weightText = item.custom
+            ? item.price.toFixed(0) + " جنيه"
+            : item.weight;
+
+        message += (index + 1) + "- " +
+            item.name + " (" + weightText + ") - " +
+            item.price.toFixed(0) + " جنيه%0A";
+    });
+
+    message += "%0A💰 الإجمالي: " + total.toFixed(0) + " جنيه";
+
+    const whatsappNumber = "201282375506";
+
+    const url = "https://wa.me/" + whatsappNumber + "?text=" + message;
+
+    window.open(url, "_blank");
+
+    // تفريغ السلة بعد الإرسال
+    cart = [];
+    document.getElementById('count').innerText = 0;
+    document.getElementById('cart-list').innerHTML = "";
+    document.getElementById('total').innerHTML = "الإجمالي: 0 جنيه";
+
+    document.getElementById('name').value = "";
+    document.getElementById('phone').value = "";
+    document.getElementById('whatsapp').value = "";
+    document.getElementById('address').value = "";
+
+    toggleModal();
+}
+
+// تشغيل أول قسم
+showCat('مطحونة');
+
+</script>
+
+</body>
+</html>
